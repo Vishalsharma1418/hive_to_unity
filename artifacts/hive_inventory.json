@@ -1,0 +1,29 @@
+{
+    "source": "local_hive_metastore",
+    "database": "sales_db",
+    "table": "orders",
+    "table_type": "MANAGED",
+    "file_format": "parquet",
+    "storage_location": "file:/Users/vishalsharma/hive_to_unity/data/hive_warehouse/sales_db.db/orders",
+    "is_view": false,
+    "row_count": 4,
+    "column_count": 3,
+    "columns": [
+        {
+            "column_name": "order_id",
+            "data_type": "bigint",
+            "nullable": true
+        },
+        {
+            "column_name": "customer_id",
+            "data_type": "bigint",
+            "nullable": true
+        },
+        {
+            "column_name": "amount",
+            "data_type": "bigint",
+            "nullable": true
+        }
+    ],
+    "extracted_at": "2026-12-11T15:09:47.971329"
+}
