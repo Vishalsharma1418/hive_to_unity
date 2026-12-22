@@ -1,0 +1,47 @@
+{
+    "migration_id": "POC_MIGRATION_44173F71",
+    "source_table": "sales_db.orders",
+    "target_table": "workspace.default.orders_test_5",
+    "source_format": "parquet",
+    "target_format": "DELTA",
+    "source_row_count": 4,
+    "target_row_count": 4,
+    "source_schema": [
+        {
+            "column_name": "order_id",
+            "data_type": "bigint",
+            "nullable": true
+        },
+        {
+            "column_name": "customer_id",
+            "data_type": "bigint",
+            "nullable": true
+        },
+        {
+            "column_name": "amount",
+            "data_type": "bigint",
+            "nullable": true
+        }
+    ],
+    "target_schema": [
+        {
+            "column_name": "order_id",
+            "data_type": "BIGINT"
+        },
+        {
+            "column_name": "customer_id",
+            "data_type": "BIGINT"
+        },
+        {
+            "column_name": "amount",
+            "data_type": "BIGINT"
+        }
+    ],
+    "checks": {
+        "target_table_exists": true,
+        "row_count_match": true,
+        "schema_match": true
+    },
+    "validation_status": "PASSED",
+    "completed_at": "2026-12-22T11:48:08.088186+00:00"
+}

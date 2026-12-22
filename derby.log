@@ -1,6 +1,6 @@
 ----------------------------------------------------------------
-Sat Dec 12 18:28:36 IST 2026:
-Booting Derby version The Apache Software Foundation - Apache Derby - 10.16.1.1 - (1901046): instance a816c00e-01a2-6a55-7b72-0000026c9cd8 
+Tue Dec 22 17:17:33 IST 2026:
+Booting Derby version The Apache Software Foundation - Apache Derby - 10.16.1.1 - (1901046): instance a816c00e-01a2-9d94-0682-000003748180 
 on database directory /Users/vishalsharma/hive_to_unity/metastore_db with class loader jdk.internal.loader.ClassLoaders$AppClassLoader@76ed5528 
 Loaded from file:/Users/vishalsharma/hive_to_unity/myenv/lib/python3.14/site-packages/pyspark/jars/derby-10.16.1.1.jar
 java.vendor=Oracle Corporation
@@ -8,6 +8,6 @@ java.runtime.version=21.0.12.1+1-LTS-4
 user.dir=/Users/vishalsharma/hive_to_unity
 os.name=Mac OS X
 os.arch=aarch64
-os.version=27.0.1
+os.version=27.3
 derby.system.home=null
 Database Class Loader started - derby.database.classpath=''

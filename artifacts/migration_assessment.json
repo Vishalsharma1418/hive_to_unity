@@ -1,22 +1,16 @@
 {
     "source_database": "sales_db",
     "source_table": "orders",
-    "source_type": "MANAGED",
-    "source_format": "parquet",
-    "source_location": "file:/Users/vishalsharma/hive_to_unity/data/hive_warehouse/sales_db.db/orders",
-    "row_count": 4,
-    "column_count": 3,
     "assessment_status": "READY_FOR_POC",
     "recommended_migration_method": "PARQUET_EXPORT_TO_UC_VOLUME_AND_CREATE_DELTA",
-    "target_format": "DELTA",
-    "requires_approval": true,
     "checks": {
-        "not_a_view": true,
         "managed_table": true,
         "parquet_format": true,
-        "storage_location_present": true,
+        "not_a_view": true,
+        "storage_location_available": true,
         "schema_available": true
     },
     "issues": [],
-    "reason": "Source table matches the supported Version 1 migration scenario"
+    "reason": "Table matches the supported Version 1 migration scenario",
+    "requires_approval": true
 }

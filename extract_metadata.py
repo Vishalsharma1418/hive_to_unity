@@ -1,164 +1,181 @@
 
 from pathlib import Path
-from datetime import datetime
+import argparse
 import json
+from datetime import datetime, timezone
 
 from pyspark.sql import SparkSession
 
 
-# ----------------------------------
-# 1. Configuration
-# ----------------------------------
-
 PROJECT_PATH = Path(__file__).resolve().parent
 
-WAREHOUSE_PATH = PROJECT_PATH / "data" / "hive_warehouse"
 
-ARTIFACT_PATH = PROJECT_PATH / "artifacts"
+def extract_metadata(database, table, warehouse_path):
 
-ARTIFACT_PATH.mkdir(parents=True, exist_ok=True)
+    warehouse_path = Path(warehouse_path).resolve()
 
-DATABASE_NAME = "sales_db"
-TABLE_NAME = "orders"
-
-
-# ----------------------------------
-# 2. Create Spark session
-# ----------------------------------
-
-spark = (
-    SparkSession.builder
-    .appName("HiveMetadataExtraction")
-    .master("local[*]")
-    .config(
-        "spark.sql.warehouse.dir",
-        WAREHOUSE_PATH.as_uri()
-    )
-    .enableHiveSupport()
-    .getOrCreate()
-)
-
-spark.sparkContext.setLogLevel("WARN")
-
-
-try:
-
-    # ----------------------------------
-    # 3. Check Hive table
-    # ----------------------------------
-
-    print("Connecting to Hive Metastore...")
-
-    tables = spark.catalog.listTables(DATABASE_NAME)
-
-    table_info = next(
-        (t for t in tables if t.name == TABLE_NAME),
-        None
+    # Create Spark session
+    spark = (
+        SparkSession.builder
+        .appName("HiveMetadataExtraction")
+        .master("local[*]")
+        .config(
+            "spark.sql.warehouse.dir",
+            warehouse_path.as_uri()
+        )
+        .enableHiveSupport()
+        .getOrCreate()
     )
 
-    if table_info is None:
-        raise ValueError(
-            f"Table not found: {DATABASE_NAME}.{TABLE_NAME}"
+    spark.sparkContext.setLogLevel("WARN")
+
+    try:
+
+        # Find the source table
+        tables = spark.catalog.listTables(database)
+
+        table_info = next(
+            (
+                item for item in tables
+                if item.name == table and not item.isTemporary
+            ),
+            None
         )
 
-    print("Table found:", DATABASE_NAME + "." + TABLE_NAME)
+        if table_info is None:
+            raise ValueError(
+                f"Table not found: {database}.{table}"
+            )
 
+        # Quote identifiers
+        db_name = database.replace("`", "``")
+        tbl_name = table.replace("`", "``")
 
-    # ----------------------------------
-    # 4. Extract table schema
-    # ----------------------------------
+        full_name = f"`{db_name}`.`{tbl_name}`"
 
-    full_table_name = (
-        f"`{DATABASE_NAME}`.`{TABLE_NAME}`"
+        # Read table
+        df = spark.table(full_name)
+
+        # Extract columns
+        columns = []
+
+        for field in df.schema.fields:
+
+            columns.append({
+                "column_name": field.name,
+                "data_type": field.dataType.simpleString(),
+                "nullable": field.nullable
+            })
+
+        # Extract extended metadata
+        description = spark.sql(
+            f"DESCRIBE TABLE EXTENDED {full_name}"
+        ).collect()
+
+        properties = {}
+        detail_section = False
+
+        for row in description:
+
+            key = row["col_name"]
+            value = row["data_type"]
+
+            if not key:
+                continue
+
+            key = key.strip()
+
+            if "Detailed Table Information" in key:
+                detail_section = True
+                continue
+
+            if detail_section and value is not None:
+                properties[key] = value.strip()
+
+        table_type = (
+            properties.get("Type")
+            or table_info.tableType
+        )
+
+        file_format = properties.get("Provider")
+
+        storage_location = properties.get("Location")
+
+        row_count = df.count()
+
+        # Prepare metadata
+        inventory = {
+
+            "source": "local_hive_metastore",
+
+            "database": database,
+
+            "table": table,
+
+            "table_type": table_type,
+
+            "file_format": file_format,
+
+            "storage_location": storage_location,
+
+            "is_view": "VIEW" in table_type.upper(),
+
+            "row_count": row_count,
+
+            "column_count": len(columns),
+
+            "columns": columns,
+
+            "extracted_at": datetime.now(
+                timezone.utc
+            ).isoformat()
+
+        }
+
+        return inventory
+
+    finally:
+
+        spark.stop()
+
+# ----------------------------------
+# Run metadata extraction separately
+# ----------------------------------
+
+if __name__ == "__main__":
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument("--database", required=True)
+
+    parser.add_argument("--table", required=True)
+
+    parser.add_argument("--warehouse-path", required=True)
+
+    parser.add_argument(
+        "--output",
+        required=True
     )
 
-    table_df = spark.table(full_table_name)
+    args = parser.parse_args()
 
-    columns = []
-
-    for field in table_df.schema.fields:
-
-        columns.append({
-            "column_name": field.name,
-            "data_type": field.dataType.simpleString(),
-            "nullable": field.nullable
-        })
-
-
-    # ----------------------------------
-    # 5. Extract table properties
-    # ----------------------------------
-
-    description = spark.sql(
-        f"DESCRIBE TABLE EXTENDED {full_table_name}"
-    ).collect()
-
-    table_properties = {}
-
-    for row in description:
-
-        key = row["col_name"]
-
-        value = row["data_type"]
-
-        if key and value:
-
-            table_properties[key.strip()] = value.strip()
-
-
-    table_type = table_properties.get(
-        "Type",
-        table_info.tableType
+    # Create inventory using a separate Spark process
+    inventory = extract_metadata(
+        args.database,
+        args.table,
+        args.warehouse_path
     )
 
-    file_format = table_properties.get("Provider")
+    # Save JSON
+    output_file = Path(args.output)
 
-    storage_location = table_properties.get("Location")
+    if not output_file.is_absolute():
+        output_file = PROJECT_PATH / output_file
 
-
-    # ----------------------------------
-    # 6. Extract row count
-    # ----------------------------------
-
-    row_count = table_df.count()
-
-
-    # ----------------------------------
-    # 7. Prepare metadata
-    # ----------------------------------
-
-    inventory = {
-
-        "source": "local_hive_metastore",
-
-        "database": DATABASE_NAME,
-
-        "table": TABLE_NAME,
-
-        "table_type": table_type,
-
-        "file_format": file_format,
-
-        "storage_location": storage_location,
-
-        "is_view": "VIEW" in table_type.upper(),
-
-        "row_count": row_count,
-
-        "column_count": len(columns),
-
-        "columns": columns,
-
-        "extracted_at": datetime.utcnow().isoformat()
-
-    }
-
-
-    # ----------------------------------
-    # 8. Save metadata as JSON
-    # ----------------------------------
-
-    output_file = ARTIFACT_PATH / "hive_inventory.json"
+    output_file.parent.mkdir(
+        parents=True,
+        exist_ok=True
+    )
 
     with open(
         output_file,
@@ -172,20 +189,7 @@ try:
             indent=4
         )
 
-
-    # ----------------------------------
-    # 9. Display results
-    # ----------------------------------
-
-    print("\n========== HIVE METADATA ==========")
-
-    print(json.dumps(inventory, indent=4))
-
-    print("\nMetadata saved successfully!")
+    print("Metadata extraction completed!")
 
     print("Output:", output_file)
 
-
-finally:
-
-    spark.stop()

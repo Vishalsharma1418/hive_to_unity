@@ -1,0 +1,18 @@
+{
+    "source": {
+        "type": "local_embedded_hive",
+        "database": "sales_db",
+        "table": "orders",
+        "warehouse_path": "/Users/vishalsharma/hive_to_unity/data/hive_warehouse"
+    },
+    "target": {
+        "platform": "databricks",
+        "auth_profile": "FREE_EDITION",
+        "catalog": "workspace",
+        "schema": "default",
+        "volume": "migration_stage",
+        "table": "orders_test_5",
+        "format": "DELTA",
+        "table_type": "MANAGED"
+    }
+}

@@ -1,10 +1,9 @@
 {
-    "migration_id": "POC_MIGRATION_001",
-    "generated_at": "2026-12-12T12:57:45.314030+00:00",
+    "migration_id": "POC_MIGRATION_44173F71",
+    "generated_at": "2026-12-22T11:45:53.007143+00:00",
     "plan_status": "READY_FOR_APPROVAL",
-    "reason": "Source table is suitable for the configured Version 1 migration scenario",
+    "reason": "Table matches the supported Version 1 migration scenario",
     "source": {
-        "catalog": "local_hive_metastore",
         "database": "sales_db",
         "table": "orders",
         "table_type": "MANAGED",
@@ -30,41 +29,26 @@
         ]
     },
     "target": {
-        "platform": "Databricks",
+        "platform": "databricks",
+        "auth_profile": "FREE_EDITION",
         "catalog": "workspace",
         "schema": "default",
-        "table": "orders",
-        "full_table_name": "workspace.default.orders",
         "volume": "migration_stage",
-        "volume_path": "/Volumes/workspace/default/migration_stage/orders/",
-        "table_type": "MANAGED",
-        "format": "DELTA"
+        "table": "orders_test_5",
+        "full_table_name": "workspace.default.orders_test_5",
+        "volume_path": "/Volumes/workspace/default/migration_stage/orders_test_5",
+        "format": "DELTA",
+        "table_type": "MANAGED"
     },
     "migration": {
-        "strategy": "LOCAL_PARQUET_EXPORT_TO_UC_VOLUME_THEN_CREATE_MANAGED_DELTA",
+        "strategy": "PARQUET_EXPORT_TO_VOLUME_THEN_CREATE_DELTA",
         "approval_required": true,
-        "execution_status": "FILES_UPLOADED",
+        "execution_status": "COMPLETED",
         "steps": [
-            {
-                "step": 1,
-                "action": "EXPORT_PARQUET",
-                "description": "Read the source Hive table and export data as Parquet files"
-            },
-            {
-                "step": 2,
-                "action": "UPLOAD_TO_VOLUME",
-                "description": "Upload exported Parquet files to the Unity Catalog Volume"
-            },
-            {
-                "step": 3,
-                "action": "CREATE_DELTA_TABLE",
-                "description": "Read Parquet files from the Volume and create a managed Delta table"
-            },
-            {
-                "step": 4,
-                "action": "VALIDATE_TARGET",
-                "description": "Compare source and target schema, row counts and data"
-            }
+            "Export source Hive data as Parquet",
+            "Upload Parquet files to Unity Catalog Volume",
+            "Create managed Delta table",
+            "Validate target table"
         ],
         "export_details": {
             "staging_path": "/Users/vishalsharma/hive_to_unity/data/staging/orders",
@@ -72,46 +56,41 @@
             "source_row_count": 4,
             "exported_row_count": 4,
             "validation_status": "PASSED",
-            "exported_at": "2026-12-12T12:58:40.570590+00:00"
+            "exported_at": "2026-12-22T11:47:44.787464+00:00"
         },
         "upload_details": {
-            "destination_path": "/Volumes/workspace/default/migration_stage/orders/POC_MIGRATION_001_20261212T132518Z",
+            "destination_path": "/Volumes/workspace/default/migration_stage/orders_test_5/POC_MIGRATION_44173F71_20261222T114749447409Z",
             "uploaded_file_count": 4,
             "uploaded_files": [
                 {
-                    "local_file": "/Users/vishalsharma/hive_to_unity/data/staging/orders/part-00000-1e028cee-fd45-486f-ad26-a3e2109106a9-c000.snappy.parquet",
-                    "remote_file": "/Volumes/workspace/default/migration_stage/orders/POC_MIGRATION_001_20261212T132518Z/part-00000-1e028cee-fd45-486f-ad26-a3e2109106a9-c000.snappy.parquet",
+                    "local_file": "/Users/vishalsharma/hive_to_unity/data/staging/orders/part-00000-9b9c22b5-257d-4f09-a1a1-9f8b430933de-c000.snappy.parquet",
+                    "remote_file": "/Volumes/workspace/default/migration_stage/orders_test_5/POC_MIGRATION_44173F71_20261222T114749447409Z/part-00000-9b9c22b5-257d-4f09-a1a1-9f8b430933de-c000.snappy.parquet",
                     "file_size_bytes": 1069
                 },
                 {
-                    "local_file": "/Users/vishalsharma/hive_to_unity/data/staging/orders/part-00001-1e028cee-fd45-486f-ad26-a3e2109106a9-c000.snappy.parquet",
-                    "remote_file": "/Volumes/workspace/default/migration_stage/orders/POC_MIGRATION_001_20261212T132518Z/part-00001-1e028cee-fd45-486f-ad26-a3e2109106a9-c000.snappy.parquet",
+                    "local_file": "/Users/vishalsharma/hive_to_unity/data/staging/orders/part-00001-9b9c22b5-257d-4f09-a1a1-9f8b430933de-c000.snappy.parquet",
+                    "remote_file": "/Volumes/workspace/default/migration_stage/orders_test_5/POC_MIGRATION_44173F71_20261222T114749447409Z/part-00001-9b9c22b5-257d-4f09-a1a1-9f8b430933de-c000.snappy.parquet",
                     "file_size_bytes": 1069
                 },
                 {
-                    "local_file": "/Users/vishalsharma/hive_to_unity/data/staging/orders/part-00002-1e028cee-fd45-486f-ad26-a3e2109106a9-c000.snappy.parquet",
-                    "remote_file": "/Volumes/workspace/default/migration_stage/orders/POC_MIGRATION_001_20261212T132518Z/part-00002-1e028cee-fd45-486f-ad26-a3e2109106a9-c000.snappy.parquet",
+                    "local_file": "/Users/vishalsharma/hive_to_unity/data/staging/orders/part-00002-9b9c22b5-257d-4f09-a1a1-9f8b430933de-c000.snappy.parquet",
+                    "remote_file": "/Volumes/workspace/default/migration_stage/orders_test_5/POC_MIGRATION_44173F71_20261222T114749447409Z/part-00002-9b9c22b5-257d-4f09-a1a1-9f8b430933de-c000.snappy.parquet",
                     "file_size_bytes": 1069
                 },
                 {
-                    "local_file": "/Users/vishalsharma/hive_to_unity/data/staging/orders/part-00003-1e028cee-fd45-486f-ad26-a3e2109106a9-c000.snappy.parquet",
-                    "remote_file": "/Volumes/workspace/default/migration_stage/orders/POC_MIGRATION_001_20261212T132518Z/part-00003-1e028cee-fd45-486f-ad26-a3e2109106a9-c000.snappy.parquet",
+                    "local_file": "/Users/vishalsharma/hive_to_unity/data/staging/orders/part-00003-9b9c22b5-257d-4f09-a1a1-9f8b430933de-c000.snappy.parquet",
+                    "remote_file": "/Volumes/workspace/default/migration_stage/orders_test_5/POC_MIGRATION_44173F71_20261222T114749447409Z/part-00003-9b9c22b5-257d-4f09-a1a1-9f8b430933de-c000.snappy.parquet",
                     "file_size_bytes": 1069
                 }
             ],
             "upload_status": "SUCCESS",
-            "uploaded_at": "2026-12-12T13:25:26.589575+00:00"
-        }
-    },
-    "validation": {
-        "check_table_exists": true,
-        "check_schema": true,
-        "check_row_count": true,
-        "check_data": true
+            "uploaded_at": "2026-12-22T11:47:58.743712+00:00"
+        },
+        "validation_status": "PASSED"
     },
     "approval": {
         "status": "APPROVED",
-        "approved_by": "Vishal",
-        "approved_at": "2026-12-12T12:58:05.005239+00:00"
+        "approved_by": "vishal",
+        "approved_at": "2026-12-22T11:47:08.754895+00:00"
     }
 }

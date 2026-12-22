@@ -1,201 +1,124 @@
 
-import json
 from pathlib import Path
+from urllib.parse import urlparse, unquote
 
 
-# 1. Define input and output paths
+def assess_inventory(inventory):
 
-PROJECT_PATH = Path(__file__).resolve().parent
+    # Read source information
+    table_type = str(
+        inventory.get("table_type", "")
+    ).upper()
 
-INPUT_FILE = PROJECT_PATH / "artifacts" / "hive_inventory.json"
+    file_format = str(
+        inventory.get("file_format", "")
+    ).lower()
 
-OUTPUT_FILE = (
-    PROJECT_PATH
-    / "artifacts"
-    / "migration_assessment.json"
-)
+    location = inventory.get("storage_location")
 
+    columns = inventory.get("columns", [])
 
-# 2. Read Hive inventory
+    is_view = inventory.get("is_view", False)
 
-with open(INPUT_FILE, "r", encoding="utf-8") as file:
-
-    inventory = json.load(file)
-
-
-# 3. Extract source metadata
-
-database = inventory["database"]
-
-table = inventory["table"]
-
-table_type = str(
-    inventory.get("table_type", "")
-).upper()
-
-file_format = str(
-    inventory.get("file_format", "")
-).lower()
-
-storage_location = inventory.get("storage_location")
-
-is_view = inventory.get("is_view", False)
-
-columns = inventory.get("columns", [])
-
-row_count = inventory.get("row_count")
-
-
-# 4. Initialize assessment
-
-issues = []
-
-checks = {}
-
-
-# 5. Check whether the object is a table or view
-
-checks["not_a_view"] = not is_view
-
-if is_view:
-
-    issues.append(
-        "View migration is not supported in Version 1"
+    # Check table type
+    is_managed = (
+        "MANAGED" in table_type
+        and "EXTERNAL" not in table_type
     )
 
+    # Check file format
+    is_parquet = file_format == "parquet"
 
-# 6. Check table type
+    # Check local storage location
+    location_exists = False
 
-checks["managed_table"] = (
-    table_type == "MANAGED"
-)
+    if location:
 
-if table_type != "MANAGED":
+        parsed = urlparse(location)
 
-    issues.append(
-        "Version 1 supports only managed Hive tables"
-    )
+        if parsed.scheme == "file":
 
+            local_path = Path(
+                unquote(parsed.path)
+            )
 
-# 7. Check source file format
+            location_exists = local_path.exists()
 
-checks["parquet_format"] = (
-    file_format == "parquet"
-)
+        elif not parsed.scheme:
 
-if file_format != "parquet":
+            location_exists = Path(location).exists()
 
-    issues.append(
-        "Version 1 supports only Parquet source tables"
-    )
+    # Check schema
+    schema_available = len(columns) > 0
 
+    # Identify issues
+    issues = []
 
-# 8. Check storage location
+    if is_view:
+        issues.append("Views are not supported in Version 1")
 
-checks["storage_location_present"] = bool(
-    storage_location
-)
+    if not is_managed:
+        issues.append("Only managed tables are supported")
 
-if not storage_location:
+    if not is_parquet:
+        issues.append("Only Parquet tables are supported")
 
-    issues.append(
-        "Source storage location is missing"
-    )
+    if not location_exists:
+        issues.append("Source storage location is unavailable")
 
+    if not schema_available:
+        issues.append("Table schema is missing")
 
-# 9. Check extracted schema
+    # Assessment result
+    if not issues:
 
-checks["schema_available"] = (
-    isinstance(columns, list) and len(columns) > 0
-)
+        status = "READY_FOR_POC"
 
-if not checks["schema_available"]:
+        reason = (
+            "Table matches the supported "
+            "Version 1 migration scenario"
+        )
 
-    issues.append(
-        "Table schema is missing or empty"
-    )
+    else:
 
+        status = "REQUIRES_REVIEW"
 
-# 10. Determine migration assessment
+        reason = "; ".join(issues)
 
-if len(issues) == 0:
+    assessment = {
 
-    assessment_status = "READY_FOR_POC"
+        "source_database": inventory["database"],
 
-    migration_method = (
-        "PARQUET_EXPORT_TO_UC_VOLUME_AND_CREATE_DELTA"
-    )
+        "source_table": inventory["table"],
 
-    reason = (
-        "Source table matches the supported "
-        "Version 1 migration scenario"
-    )
+        "assessment_status": status,
 
-else:
+        "recommended_migration_method": (
+            "PARQUET_EXPORT_TO_UC_VOLUME_AND_CREATE_DELTA"
+            if status == "READY_FOR_POC"
+            else "MANUAL_REVIEW"
+        ),
 
-    assessment_status = "REQUIRES_REVIEW"
+        "checks": {
 
-    migration_method = "MANUAL_REVIEW"
+            "managed_table": is_managed,
 
-    reason = "; ".join(issues)
+            "parquet_format": is_parquet,
 
+            "not_a_view": not is_view,
 
-# 11. Create assessment result
+            "storage_location_available": location_exists,
 
-assessment = {
+            "schema_available": schema_available
 
-    "source_database": database,
+        },
 
-    "source_table": table,
+        "issues": issues,
 
-    "source_type": table_type,
+        "reason": reason,
 
-    "source_format": file_format,
+        "requires_approval": True
 
-    "source_location": storage_location,
+    }
 
-    "row_count": row_count,
-
-    "column_count": len(columns),
-
-    "assessment_status": assessment_status,
-
-    "recommended_migration_method": migration_method,
-
-    "target_format": "DELTA",
-
-    "requires_approval": True,
-
-    "checks": checks,
-
-    "issues": issues,
-
-    "reason": reason
-
-}
-
-
-# 12. Save assessment JSON
-
-with open(
-    OUTPUT_FILE,
-    "w",
-    encoding="utf-8"
-) as file:
-
-    json.dump(
-        assessment,
-        file,
-        indent=4
-    )
-
-
-# 13. Display assessment
-
-print("\n========== MIGRATION ASSESSMENT ==========\n")
-
-print(json.dumps(assessment, indent=4))
-
-print("\nAssessment completed!")
-
-print("Output:", OUTPUT_FILE)
+    return assessment
